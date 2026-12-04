@@ -16,7 +16,7 @@
         "repo": "cofoundy/cofoundy-toolkit"
       },
       "description": "Internal toolkit for image generation, landing page factory, and development workflow commands.",
-      "version": "1.251.1",
+      "version": "1.251.2",
       "author": {
         "name": "Cofoundy SAC"
       },
