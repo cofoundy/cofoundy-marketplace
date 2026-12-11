@@ -287,6 +287,13 @@ refresh_claude() {
   rc=0
   SYNC_PLUGIN_PLUGINS_ROOT="$root" bash "$SYNC_PLUGIN" "$plugin" || rc=$?
   rm -rf "$root"
+  # Los consumidores ubican «la más nueva» con `ls -t` (mtime) y la copia conserva el mtime de la
+  # fuente: con empate sale una versión vieja. La recién publicada queda con mtime = ahora.
+  local v
+  v="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$plugin_dir/.claude-plugin/plugin.json" 2>/dev/null || true)"
+  if [ "$rc" -eq 0 ] && [ -n "$v" ] && [ -d "$CACHE_ROOT/$plugin/$v" ]; then
+    find "$CACHE_ROOT/$plugin/$v" -type f -exec touch {} +
+  fi
   return "$rc"
 }
 
