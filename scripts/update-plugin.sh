@@ -383,9 +383,30 @@ preflight_checkouts || exit 4
 
 # Preflight ALL plugins before mutating ANY of them: with --all, one colliding
 # plugin must not leave the other twenty half-bumped.
+# Una skill NUEVA (no está en la última versión publicada en la caché) entra con su lugar en el mapa de la
+# operación (handbook/mapa): un tramo que la nombra o `cobertura.yaml → herramientas`. Promesa a André, 24-dic:
+# «que cada área sea SSOT con ese HTML e incluya todos los SOPs». Sin handbook en esta caja, no corre.
+# Saltarlo una vez: MAPA_COBERTURA=off.
+preflight_mapa_cobertura() {
+  local plugin="$1" plugin_dir="$2"
+  local mapa="${HOME}/cofoundy/handbook/mapa/mapa.py"
+  [ "${MAPA_COBERTURA:-on}" = "off" ] && return 0
+  [ -f "$mapa" ] && [ -d "${plugin_dir}/skills" ] || return 0
+  local ultima nuevas
+  ultima=$(command ls -d "${CACHE_ROOT}/${plugin}"/[0-9]*/ 2>/dev/null | sort -V | tail -1)
+  [ -n "$ultima" ] || return 0   # plugin nunca publicado: sin base contra la que comparar
+  nuevas=$(for d in "${plugin_dir}"/skills/*/; do n=$(basename "$d"); [ -f "${d}SKILL.md" ] && [ ! -d "${ultima}skills/${n}" ] && echo "$n"; done | paste -sd, -)
+  [ -n "$nuevas" ] || return 0
+  if ! uv run --quiet "$mapa" cobertura --skills "$nuevas"; then
+    echo "update-plugin: ${plugin} trae skills nuevas sin lugar en el mapa (arriba). Ubícalas o, solo esta vez, MAPA_COBERTURA=off." >&2
+    return 1
+  fi
+}
+
 for plugin in "${PLUGINS[@]}"; do
   plugin_dir="$(plugin_dir_for "$plugin")"
   preflight_cache_collision "$plugin" "$plugin_dir" "$BUMP" || exit 3
+  preflight_mapa_cobertura "$plugin" "$plugin_dir" || exit 3
 done
 
 for plugin in "${PLUGINS[@]}"; do
